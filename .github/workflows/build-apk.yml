@@ -4,29 +4,62 @@ name: Build MitraJek APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Extract Flutter project
         run: |
-          ZIP=$(find . -maxdepth 1 -name 'MitraJek_Flutter_Source*.zip' | head -n 1)
-          unzip -o "$ZIP" -d .
+          ZIP=$(find . -maxdepth 1 -type f -name 'MitraJek_Flutter_Source*.zip' -print -quit)
 
-      - uses: subosito/flutter-action@v2
+          if [ -z "$ZIP" ]; then
+            echo "File ZIP Flutter tidak ditemukan!"
+            exit 1
+          fi
+
+          mkdir -p source
+          unzip -q -o "$ZIP" -d source
+
+          PUBSPEC=$(find source -type f -name pubspec.yaml -print -quit)
+
+          if [ -z "$PUBSPEC" ]; then
+            echo "pubspec.yaml tidak ditemukan!"
+            exit 1
+          fi
+
+          PROJECT_DIR="${PUBSPEC%/pubspec.yaml}"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: stable
 
-      - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Get dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: flutter pub get
 
-      - uses: actions/upload-artifact@v4
+      - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: MitraJek-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
