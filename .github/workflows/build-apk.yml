@@ -51,7 +51,7 @@ jobs:
 
       - name: Generate Android project
         working-directory: ${{ env.PROJECT_DIR }}
-        run: flutter create --platforms=android .
+        run: flutter create --project-name mitrajek --platforms=android .
 
       - name: Get dependencies
         working-directory: ${{ env.PROJECT_DIR }}
