@@ -15,27 +15,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Flutter project
+      - name: Extract MitraJek OSM
         run: |
-          ZIP=$(find . -maxdepth 1 -type f -name 'MitraJek_Flutter_Source*.zip' -print -quit)
+          ZIP="MitraJek_Flutter_Source_OSM.zip"
 
-          if [ -z "$ZIP" ]; then
-            echo "File ZIP Flutter tidak ditemukan!"
+          if [ ! -f "$ZIP" ]; then
+            echo "ZIP MitraJek tidak ditemukan"
             exit 1
           fi
 
           mkdir -p source
-          unzip -q -o "$ZIP" -d source
+          unzip -oq "$ZIP" -d source
 
-          PUBSPEC=$(find source -type f -name pubspec.yaml -print -quit)
-
-          if [ -z "$PUBSPEC" ]; then
-            echo "pubspec.yaml tidak ditemukan!"
-            exit 1
-          fi
-
-          PROJECT_DIR="${PUBSPEC%/pubspec.yaml}"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          test -f source/pubspec.yaml
+          test -f source/lib/main.dart
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -50,20 +43,47 @@ jobs:
           channel: stable
 
       - name: Generate Android project
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: flutter create --project-name mitrajek --platforms=android .
+        working-directory: source
+        run: flutter create --project-name mitrajek --org id --platforms=android .
+
+      - name: Add Android permissions
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text()
+
+          permissions = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+          ]
+
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in content:
+                  content = content.replace(
+                      "<application",
+                      tag + "\n    <application",
+                      1
+                  )
+
+          path.write_text(content)
+          PY
 
       - name: Get dependencies
-        working-directory: ${{ env.PROJECT_DIR }}
+        working-directory: source
         run: flutter pub get
 
       - name: Build APK
-        working-directory: ${{ env.PROJECT_DIR }}
+        working-directory: source
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MitraJek-APK
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          name: MitraJek-APK-OSM
+          path: source/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
