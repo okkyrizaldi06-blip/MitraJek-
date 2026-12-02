@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "933952456791",
+    "firebase_url": "https://mitrajek-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "mitrajek",
+    "storage_bucket": "mitrajek.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:933952456791:android:d8e4cb65a3da7c26c37b12",
+        "android_client_info": {
+          "package_name": "id.mitrajek"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDSr5YOsvp8uDvX88UFC20RV5Uwit_9no"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
