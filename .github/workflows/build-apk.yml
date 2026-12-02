@@ -1,3 +1,4 @@
+
 name: Build MitraJek APK
 
 on:
@@ -14,12 +15,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract MitraJek OSM
+      - name: Extract source
         run: |
           mkdir -p source
           unzip -oq MitraJek_Flutter_Source_OSM.zip -d source
-          test -f source/pubspec.yaml
-          test -f source/lib/main.dart
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -39,12 +38,33 @@ jobs:
 
       - name: Add Firebase configuration
         run: |
-          if [ ! -f google-services.json ]; then
-            echo "File google-services.json belum ada di repository"
-            exit 1
-          fi
           mkdir -p source/android/app
           cp google-services.json source/android/app/google-services.json
+
+      - name: Configure Google Services
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle")
+          content = settings.read_text()
+          content = content.replace(
+              "plugins {",
+              "plugins {\n    id 'com.google.gms.google-services' version '4.4.2' apply false",
+              1
+          )
+          settings.write_text(content)
+
+          app = Path("android/app/build.gradle")
+          content = app.read_text()
+          content = content.replace(
+              "plugins {",
+              "plugins {\n    id 'com.google.gms.google-services'",
+              1
+          )
+          app.write_text(content)
+          PY
 
       - name: Add Android permissions
         working-directory: source
